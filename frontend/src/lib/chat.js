@@ -67,6 +67,22 @@ export function applyEvent(chat, ev, live = true) {
   chat.messages.push(message)
 }
 
+// 把连续的工具调用合并为一组，供前端以堆叠卡片展示。
+export function groupMessages(messages) {
+  const out = []
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i]
+    if (m.type === 'tool_call' || m.type === 'tool_result') {
+      const prev = out.at(-1)
+      if (prev?.type === 'tools') prev.items.push({ message: m, index: i })
+      else out.push({ type: 'tools', startIndex: i, items: [{ message: m, index: i }] })
+    } else {
+      out.push({ type: 'message', index: i, message: m })
+    }
+  }
+  return out
+}
+
 export function useChat() {
   const [sessions, setSessions] = useState([])
   const [activeId, setActiveId] = useState('')

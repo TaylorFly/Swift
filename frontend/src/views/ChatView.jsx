@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { auth } from '../api'
-import { useChat } from '../lib/chat'
+import { groupMessages, useChat } from '../lib/chat'
 import { renderMarkdown } from '../lib/markdown'
 import { Brand, Icon } from '../components/Brand'
 import BrowserPanel from '../components/BrowserPanel'
@@ -9,7 +9,7 @@ import { Button } from '../components/ui/button-clean'
 import { TextField } from '../components/ui/text-field-clean'
 import { MessageActions } from '../components/ui/message-actions-clean'
 import { ThinkingLoader } from '../components/ui/thinking-loader-clean'
-import { ToolCallCard } from '../components/ui/tool-call-card-clean'
+import { ToolCallCard, ToolCallGroup } from '../components/ui/tool-call-card-clean'
 
 const ideas = [
   '帮我打开 Hacker News 挑 3 条有意思的新闻',
@@ -65,25 +65,62 @@ function Overview({ hasSessions, disabled, onCreate, onPick }) {
   </section>
 }
 
+function toolIcon(name = '') {
+  const n = name.toLowerCase()
+  if (/shell|bash|exec|cmd|python|run/.test(n)) return <Icon name="terminal" />
+  if (/search|web|tavily/.test(n)) return <Icon name="search" />
+  if (/browser|浏览器/.test(n)) return <Icon name="browser" />
+  if (/remind|cron|task|schedule/.test(n)) return <Icon name="clock" />
+  if (/memory|file|read|write|publish|edit|list/.test(n)) return <Icon name="memory" />
+  return undefined
+}
+
+function toolSummary(args) {
+  if (typeof args !== 'string' || !args.trim().startsWith('{')) return undefined
+  try {
+    const obj = JSON.parse(args)
+    for (const k of ['path', 'cmd', 'command', 'query', 'url', 'prompt']) {
+      if (typeof obj[k] === 'string' && obj[k].trim()) return obj[k].trim().split('\n')[0]
+    }
+  } catch { /* 非 JSON 参数不提取摘要 */ }
+  return undefined
+}
+
+function renderToolCard(m, index, isRunning) {
+  const error = m.result?.startsWith('ERROR:')
+  const incomplete = m.result === undefined && !isRunning
+  return <ToolCallCard key={index} name={m.name} icon={toolIcon(m.name)}
+    summary={incomplete ? '暂无结果' : toolSummary(m.args)}
+    args={m.args} startedAt={m.at} duration={m.duration} openOnError={false}
+    status={error ? 'error' : isRunning ? 'running' : 'success'}
+    error={error ? m.result : undefined} result={error ? undefined : m.result} />
+}
+
 function Messages({ messages, pending }) {
   const lastAnswer = messages.findLast(m => m.type === 'answer')
   const running = pending && messages.at(-1)?.type === 'tool_call' && messages.at(-1).result === undefined
+  const groups = groupMessages(messages)
   return <div className="messages" aria-live="polite">
-    {messages.map((m, index) => {
+    {groups.map(entry => {
+      if (entry.type === 'tools') {
+        const { items, startIndex } = entry
+        if (items.length === 1) {
+          const { message, index } = items[0]
+          return renderToolCard(message, index, running && index === messages.length - 1)
+        }
+        const activeTool = items.findLast(x => running && x.index === messages.length - 1)?.message.name
+        return <ToolCallGroup key={'tools-' + startIndex}
+          label={`已调用 ${items.length} 个工具`}
+          runningLabel={activeTool ? `正在调用 ${activeTool}（第 ${items.length} 步）…` : '正在调用工具…'}>
+          {items.map(({ message, index }) => renderToolCard(message, index, running && index === messages.length - 1))}
+        </ToolCallGroup>
+      }
+      const { message: m, index } = entry
       const time = <time dateTime={new Date(m.at).toISOString()}>{date.format(m.at)}</time>
       if (m.type === 'user') return <article key={index} className="user">
         {m.source === 'cron' && <small>定时任务</small>}
         <p>{m.content}</p>{m.failed && <span role="alert">未发送 · </span>}{time}
       </article>
-      if (m.type === 'tool_call' || m.type === 'tool_result') {
-        const error = m.result?.startsWith('ERROR:')
-        if (m.result === undefined && !(running && index === messages.length - 1)) {
-          return <details key={index}><summary>{m.name} · 暂无结果</summary><pre>{m.args}</pre></details>
-        }
-        return <ToolCallCard key={index} name={m.name} args={m.args} startedAt={m.at} duration={m.duration}
-          status={error ? 'error' : m.result === undefined ? 'running' : 'success'}
-          error={error ? m.result : undefined} result={error ? undefined : m.result} />
-      }
       if (m.type === 'error') return <div key={index} role="alert">{m.content}</div>
       return <article key={index} data-ui-message="" className="answer">
         <img width="28" height="28" src="/favicon.svg" alt="Agent" />

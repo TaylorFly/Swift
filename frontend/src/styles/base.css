@@ -484,6 +484,67 @@ body .ui-tclc-group {
 body .ui-tclc { border-radius: 16px; background: var(--md-surface-container-low); box-shadow: var(--ui-tclc-shadow); }
 body .ui-tclc__head { border-radius: 16px; }
 body .ui-tclc[data-open] .ui-tclc__head { border-radius: 16px 16px 0 0; }
+/* Stacked tool card deck (M3 layered tonal cards) */
+body .ui-tclc-group { position: relative; isolation: isolate; padding-bottom: 10px; transition: padding-bottom 240ms var(--md-ease); }
+body .ui-tclc-group[data-open] { padding-bottom: 0; }
+body .ui-tclc-group__head {
+  position: relative;
+  width: 100%;
+  justify-self: stretch;
+  min-height: 48px;
+  margin-left: 0;
+  padding: 0 14px;
+  gap: 10px;
+  border-radius: 16px;
+  background: var(--md-surface-container-low);
+  box-shadow: var(--ui-tclc-shadow);
+  transition: background-color 160ms var(--md-ease), box-shadow 160ms var(--md-ease);
+}
+body .ui-tclc-group__head::before,
+body .ui-tclc-group__head::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 6px;
+  bottom: -5px;
+  z-index: -1;
+  border-radius: 14px;
+  background: var(--md-surface-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-outline-variant) 55%, transparent);
+  pointer-events: none;
+  transition: transform 240ms var(--md-ease), opacity 200ms var(--md-ease);
+}
+body .ui-tclc-group__head::after {
+  left: 20px;
+  right: 20px;
+  top: 10px;
+  bottom: -10px;
+  z-index: -2;
+  border-radius: 12px;
+  background: var(--md-surface-container-high);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-outline-variant) 45%, transparent);
+}
+body .ui-tclc-group[data-open] .ui-tclc-group__head::before,
+body .ui-tclc-group[data-open] .ui-tclc-group__head::after {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+@media (hover: hover) {
+  body .ui-tclc-group__head:hover { background: var(--md-surface-container); }
+}
+body .ui-tclc-group__stack .ui-tclc__icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  box-shadow: 0 0 0 2px var(--md-surface-container-low);
+}
+body .ui-tclc-group__stack .ui-tclc__icon + .ui-tclc__icon { margin-left: -6px; }
+body .ui-tclc-group__title { flex: 1; }
+body .ui-tclc-group__time { margin-left: auto; color: var(--md-on-surface-variant); }
+body .ui-tclc-group__list { gap: 8px; padding: 8px 0 2px; }
 
 body .ui-tlc {
   --ui-tlc-accent: var(--md-primary);

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyEvent } from './chat.js'
+import { applyEvent, groupMessages } from './chat.js'
 
 test('the send receipt and stream echo produce one user message in either order', () => {
   for (const receiptFirst of [true, false]) {
@@ -41,4 +41,23 @@ test('preview order uses the full job ID, epoch and sequence, then resets on sto
   applyEvent(chat, { type: 'error', payload: '已停止' })
   assert.equal(chat.frame, null)
   assert.equal(chat.pending, false)
+})
+
+test('groupMessages merges consecutive tool calls while preserving order', () => {
+  const groups = groupMessages([
+    { type: 'user', content: 'hi' },
+    { type: 'tool_call', name: 'run_shell', result: 'ok' },
+    { type: 'tool_call', name: 'read_file', result: 'data' },
+    { type: 'tool_result', name: '浏览器', result: 'ERROR: x' },
+    { type: 'answer', content: 'done' },
+    { type: 'tool_call', name: 'publish_file', result: 'ok' },
+  ])
+  assert.equal(groups.length, 4)
+  assert.equal(groups[0].type, 'message')
+  assert.equal(groups[1].type, 'tools')
+  assert.equal(groups[1].startIndex, 1)
+  assert.deepEqual(groups[1].items.map(x => x.index), [1, 2, 3])
+  assert.equal(groups[2].type, 'message')
+  assert.equal(groups[3].type, 'tools')
+  assert.equal(groups[3].items.length, 1)
 })

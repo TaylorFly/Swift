@@ -169,7 +169,7 @@ export function ToolCallCard({
           )}
           {status === "error" && <ErrorIcon />}
           <span className="ui-tclc__time">
-            {status === "error" ? "Failed" : ms != null ? formatMs(ms, status === "running") : null}
+            {status === "error" ? "失败" : ms != null ? formatMs(ms, status === "running") : null}
           </span>
         </span>
         <Chevron />
@@ -285,8 +285,8 @@ export function ToolCallGroup({
           <span className={running ? "ui-tclc-group__label ui-tclc__shine" : "ui-tclc-group__label"} data-text={title}>
             {title}
           </span>
-          {!running && failed > 0 && <span className="ui-tclc-group__failed">· {failed} failed</span>}
-          {ms != null && <span className="ui-tclc-group__time">· {formatMs(ms, running)}</span>}
+          {!running && failed > 0 && <span className="ui-tclc-group__failed">· {failed} 失败</span>}
+          {ms != null && <span className="ui-tclc-group__time">{formatMs(ms, running)}</span>}
         </span>
         <Chevron />
       </button>
