@@ -64,6 +64,7 @@ type Worker struct {
 	browsing    *botbrowser.Browsing
 	reminders   reminder.Store
 	memories    memory.Store
+	files       tools.FilePublisher
 	repo        workerStore
 	agent       *agent.Agent
 	bus         *core.EventBus
@@ -88,6 +89,7 @@ func NewWorker(
 	repo workerStore,
 	reminders reminder.Store,
 	memories memory.Store,
+	files tools.FilePublisher,
 	ag *agent.Agent,
 	bus *core.EventBus,
 	dispatcher *queue.Dispatcher,
@@ -103,6 +105,7 @@ func NewWorker(
 		repo:               repo,
 		reminders:          reminders,
 		memories:           memories,
+		files:              files,
 		agent:              ag,
 		bus:                bus,
 		queue:              dispatcher,
@@ -358,14 +361,22 @@ func (w *Worker) runJobBody(ctx context.Context, job *BotJob, leaseLost *atomic.
 	}
 
 	// 懒加载沙箱工具
-	reg := tools.NewLazySandboxRegistry(func(ctx context.Context) (*sandbox.Docker, error) {
+	acquireSandbox := func(ctx context.Context) (*sandbox.Docker, error) {
 		box, err := w.sandboxes.Acquire(ctx, strconv.FormatInt(job.BotID, 10))
 		if err != nil {
 			logger.Error("启动沙箱失败", "err", err)
 			return nil, errors.New("启动沙箱失败")
 		}
 		return box, nil
-	})
+	}
+	reg := tools.NewLazySandboxRegistry(acquireSandbox)
+	tools.RegisterPublishFile(reg, func(ctx context.Context) (string, error) {
+		box, err := acquireSandbox(ctx)
+		if err != nil {
+			return "", err
+		}
+		return box.Workspace(), nil
+	}, w.files)
 	if w.reminders != nil {
 		reminder.RegisterTools(w.reminders, userID, job.BotID, reg)
 	}

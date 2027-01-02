@@ -146,7 +146,7 @@ func run() error {
 	}
 
 	botWorker := bot.NewWorker(
-		botRepo, reminderRepo, memoryRepo, ag, bus, dispatcher, sandboxMgr, browsing, coord, cfg.TavilySearchAPIKey, notifier,
+		botRepo, reminderRepo, memoryRepo, ossStore, ag, bus, dispatcher, sandboxMgr, browsing, coord, cfg.TavilySearchAPIKey, notifier,
 		cfg.Worker.Concurrency, cfg.Worker.IdleTimeout,
 	)
 

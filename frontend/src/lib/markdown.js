@@ -8,15 +8,23 @@ marked.setOptions({
   breaks: true,
 })
 
-// 只允许常见的排版标签，链接强制 target=_blank + rel，避免被 window.opener 反打。
+// 只允许常见的排版标签；图片仅放行本站 /files/ 路径，防止外链图片窃取对话上下文。
 const PURIFY = {
   ALLOWED_TAGS: [
     'p', 'br', 'hr', 'strong', 'em', 'del', 'code', 'pre', 'blockquote',
-    'ul', 'ol', 'li', 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'ul', 'ol', 'li', 'a', 'img', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'table', 'thead', 'tbody', 'tr', 'th', 'td', 'span',
   ],
-  ALLOWED_ATTR: ['href', 'title', 'class', 'align'],
+  ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'align'],
 }
+
+DOMPurify.addHook('afterSanitizeAttributes', node => {
+  if (node.tagName === 'IMG') {
+    const src = node.getAttribute('src') || ''
+    if (!src.startsWith('/files/')) node.remove()
+    else node.setAttribute('loading', 'lazy')
+  }
+})
 
 export function renderMarkdown(text) {
   const html = DOMPurify.sanitize(marked.parse(text ?? ''), PURIFY)
